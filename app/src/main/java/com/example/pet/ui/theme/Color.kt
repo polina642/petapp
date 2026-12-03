@@ -2,6 +2,10 @@ package com.example.pet.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
+val BackgroundBlue = Color(0xFFDFEBF6)
+val ButtonDarkBlue = Color(0xFF1F426D)
+val PawBeige = Color(0xFFE0C49F)
+
 val Purple80 = Color(0xFFD0BCFF)
 val PurpleGrey80 = Color(0xFFCCC2DC)
 val Pink80 = Color(0xFFEFB8C8)
