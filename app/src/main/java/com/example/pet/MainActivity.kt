@@ -11,6 +11,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -33,6 +34,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -57,6 +63,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -122,7 +134,8 @@ data class PetData(
     var currentCalories: Int = 0,
     var currentWater: Int = 0,
     var currentWalks: Int = 0,
-    var currentSleep: Int = 0
+    var currentSleep: Int = 0,
+    var weightHistory: List<Float> = listOf(12.1f, 12.3f, 12.2f)
 )
 
 data class TaskItem(
@@ -223,7 +236,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            PetTheme {
+            var isDarkTheme by rememberSaveable { mutableStateOf(false) }
+            PetTheme(darkTheme = isDarkTheme) {
                 var currentScreen by rememberSaveable { mutableStateOf(AppScreen.WELCOME) }
                 var registeredEmail by rememberSaveable { mutableStateOf("") }
                 var registeredPassword by rememberSaveable { mutableStateOf("") }
@@ -326,7 +340,7 @@ class MainActivity : ComponentActivity() {
                         }
                         AppScreen.PET_DASHBOARD -> {
                             val petsList = userPetsStore[registeredEmail] ?: mutableListOf()
-                            PetDashboardScreen(
+                            MainTabScreen(
                                 pets = petsList,
                                 selectedIndex = selectedPetIndex,
                                 onSelectPetIndex = { newIndex ->
@@ -341,7 +355,9 @@ class MainActivity : ComponentActivity() {
                                 onAddPetClick = {
                                     tempPetData = PetData()
                                     currentScreen = AppScreen.PET_PROFILE
-                                }
+                                },
+                                isDarkTheme = isDarkTheme,
+                                onToggleTheme = { dark -> isDarkTheme = dark }
                             )
                         }
                     }
@@ -1817,5 +1833,1248 @@ fun PetParametersScreenPreview() {
 fun PetDashboardScreenPreview() {
     PetTheme {
         PetDashboardScreen()
+    }
+}
+
+@Composable
+fun MainTabScreen(
+    modifier: Modifier = Modifier,
+    pets: List<PetData>,
+    selectedIndex: Int,
+    onSelectPetIndex: (Int) -> Unit,
+    onUpdatePetData: (PetData) -> Unit,
+    onAddPetClick: () -> Unit,
+    isDarkTheme: Boolean,
+    onToggleTheme: (Boolean) -> Unit
+) {
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var activeHealthCategory by rememberSaveable { mutableStateOf<String?>(null) }
+    val pet = pets.getOrNull(selectedIndex) ?: PetData(petName = "Бобік", dateOfBirth = "10.10.2023", weight = "10")
+
+    Scaffold(
+        bottomBar = {
+            NavigationBar(
+                containerColor = MaterialTheme.colorScheme.surface
+            ) {
+                NavigationBarItem(
+                    selected = selectedTab == 0 && activeHealthCategory == null,
+                    onClick = { selectedTab = 0; activeHealthCategory = null },
+                    icon = {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_paw),
+                            contentDescription = "Головна",
+                            modifier = Modifier.size(22.dp)
+                        )
+                    },
+                    label = { Text("Головна", fontSize = 11.sp) },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = ButtonDarkBlue,
+                        selectedTextColor = ButtonDarkBlue,
+                        unselectedIconColor = Color.Gray,
+                        unselectedTextColor = Color.Gray,
+                        indicatorColor = BackgroundBlue
+                    )
+                )
+
+                NavigationBarItem(
+                    selected = selectedTab == 1 && activeHealthCategory == null,
+                    onClick = { selectedTab = 1; activeHealthCategory = null },
+                    icon = {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_calendar),
+                            contentDescription = "Харчування",
+                            modifier = Modifier.size(22.dp)
+                        )
+                    },
+                    label = { Text("Харчування", fontSize = 11.sp) },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = ButtonDarkBlue,
+                        selectedTextColor = ButtonDarkBlue,
+                        unselectedIconColor = Color.Gray,
+                        unselectedTextColor = Color.Gray,
+                        indicatorColor = BackgroundBlue
+                    )
+                )
+
+                NavigationBarItem(
+                    selected = selectedTab == 2 && activeHealthCategory == null,
+                    onClick = { selectedTab = 2; activeHealthCategory = null },
+                    icon = {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_camera),
+                            contentDescription = "Активність",
+                            modifier = Modifier.size(22.dp)
+                        )
+                    },
+                    label = { Text("Активність", fontSize = 11.sp) },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = ButtonDarkBlue,
+                        selectedTextColor = ButtonDarkBlue,
+                        unselectedIconColor = Color.Gray,
+                        unselectedTextColor = Color.Gray,
+                        indicatorColor = BackgroundBlue
+                    )
+                )
+
+                NavigationBarItem(
+                    selected = (selectedTab == 3 || activeHealthCategory != null),
+                    onClick = { selectedTab = 3; activeHealthCategory = null },
+                    icon = {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_calendar),
+                            contentDescription = "Здоров'я",
+                            modifier = Modifier.size(22.dp)
+                        )
+                    },
+                    label = { Text("Здоров'я", fontSize = 11.sp) },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = ButtonDarkBlue,
+                        selectedTextColor = ButtonDarkBlue,
+                        unselectedIconColor = Color.Gray,
+                        unselectedTextColor = Color.Gray,
+                        indicatorColor = BackgroundBlue
+                    )
+                )
+
+                NavigationBarItem(
+                    selected = selectedTab == 4 && activeHealthCategory == null,
+                    onClick = { selectedTab = 4; activeHealthCategory = null },
+                    icon = {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_eye),
+                            contentDescription = "Профіль",
+                            modifier = Modifier.size(22.dp)
+                        )
+                    },
+                    label = { Text("Профіль", fontSize = 11.sp) },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = ButtonDarkBlue,
+                        selectedTextColor = ButtonDarkBlue,
+                        unselectedIconColor = Color.Gray,
+                        unselectedTextColor = Color.Gray,
+                        indicatorColor = BackgroundBlue
+                    )
+                )
+            }
+        },
+        modifier = modifier.fillMaxSize()
+    ) { innerPadding ->
+        Box(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
+            if (activeHealthCategory != null) {
+                NewRecordScreen(
+                    category = activeHealthCategory!!,
+                    onBackClick = { activeHealthCategory = null },
+                    onSaveClick = { activeHealthCategory = null }
+                )
+            } else {
+                when (selectedTab) {
+                    0 -> PetDashboardScreen(
+                        pets = pets,
+                        selectedIndex = selectedIndex,
+                        onSelectPetIndex = onSelectPetIndex,
+                        onUpdatePetData = onUpdatePetData,
+                        onAddPetClick = onAddPetClick
+                    )
+                    1 -> NutritionWeightScreen(
+                        pet = pet,
+                        onUpdatePetData = onUpdatePetData
+                    )
+                    2 -> ActivityWalkingScreen(
+                        pet = pet
+                    )
+                    3 -> HealthMedicalScreen(
+                        onCategoryClick = { categoryName ->
+                            activeHealthCategory = categoryName
+                        }
+                    )
+                    4 -> ProfileSettingsScreen(
+                        pet = pet,
+                        pets = pets,
+                        selectedIndex = selectedIndex,
+                        onSelectPetIndex = onSelectPetIndex,
+                        onUpdatePetData = onUpdatePetData,
+                        onAddPetClick = onAddPetClick,
+                        isDarkTheme = isDarkTheme,
+                        onToggleTheme = onToggleTheme
+                    )
+                }
+            }
+        }
+    }
+}
+
+data class WalkScheduleItem(
+    val time: String,
+    val title: String,
+    val durationMinutes: Int
+)
+
+fun calculateWalkSchedule(pet: PetData): List<WalkScheduleItem> {
+    val ageMonths = calculateAgeInMonths(pet.dateOfBirth)
+    val isPuppy = ageMonths < 12
+
+    if (isPuppy) {
+        val duration = (ageMonths * 5).coerceAtLeast(10)
+        val walksCount = (12 / ageMonths.coerceAtLeast(1) + 2).coerceIn(2, 5)
+        val times = when (walksCount) {
+            2 -> listOf("08:00", "20:00")
+            3 -> listOf("08:00", "14:00", "20:00")
+            4 -> listOf("08:00", "12:00", "16:00", "20:00")
+            else -> listOf("07:00", "10:00", "14:00", "18:00", "21:00")
+        }
+        return times.mapIndexed { idx, t ->
+            WalkScheduleItem(
+                time = t,
+                title = when(idx) {
+                    0 -> "Ранковий вигул"
+                    times.size - 1 -> "Вечірній вигул"
+                    else -> "Денна прогулянка"
+                },
+                durationMinutes = duration
+            )
+        }
+    } else {
+        val energy = when(pet.activityLevel) {
+            ActivityLevel.LOW -> 10.0
+            ActivityLevel.MEDIUM -> 20.0
+            ActivityLevel.HIGH -> 35.0
+        }
+        val conditionFactor = if (pet.isSterilized) 0.9 else 1.0
+        val totalMinutes = ((30.0 + energy * 1.5) * conditionFactor).toInt()
+        val walksCount = if (totalMinutes > 60) 3 else 2
+        val durationPerWalk = totalMinutes / walksCount
+
+        return if (walksCount == 3) {
+            listOf(
+                WalkScheduleItem("08:00", "Ранковий вигул", durationPerWalk),
+                WalkScheduleItem("14:00", "Денна прогулянка", durationPerWalk),
+                WalkScheduleItem("20:00", "Вечірній вигул", durationPerWalk)
+            )
+        } else {
+            listOf(
+                WalkScheduleItem("08:00", "Ранковий вигул", durationPerWalk),
+                WalkScheduleItem("20:00", "Вечірній вигул", durationPerWalk)
+            )
+        }
+    }
+}
+
+@Composable
+fun ActivityWalkingScreen(
+    modifier: Modifier = Modifier,
+    pet: PetData
+) {
+    val schedule = remember(pet) { calculateWalkSchedule(pet) }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 24.dp)
+                .verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Spacer(modifier = Modifier.height(48.dp))
+
+            Text(
+                text = "Активність, вигул",
+                fontSize = 28.sp,
+                fontStyle = FontStyle.Italic,
+                fontWeight = FontWeight.Normal,
+                color = ButtonDarkBlue,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(Color.White)
+                    .padding(20.dp)
+            ) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "Рекомендований графік вигулу",
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = ButtonDarkBlue
+                    )
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    schedule.forEachIndexed { index, item ->
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = "${item.time} - ${item.title} (${item.durationMinutes}хв)",
+                                fontSize = 16.sp,
+                                color = ButtonDarkBlue,
+                                fontWeight = FontWeight.Medium
+                            )
+                            if (index < schedule.size - 1) {
+                                HorizontalDivider(color = Color(0xFFE5E5E5), thickness = 1.dp)
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(80.dp))
+        }
+    }
+}
+
+@Composable
+fun HealthMedicalScreen(
+    modifier: Modifier = Modifier,
+    onCategoryClick: (String) -> Unit
+) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 24.dp)
+                .verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Spacer(modifier = Modifier.height(48.dp))
+
+            Text(
+                text = "Здоров'я та медкарта",
+                fontSize = 28.sp,
+                fontStyle = FontStyle.Italic,
+                fontWeight = FontWeight.Normal,
+                color = ButtonDarkBlue,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(Color.White)
+                    .padding(20.dp)
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "Листопад",
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = ButtonDarkBlue
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceAround
+                    ) {
+                        listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд").forEach { day ->
+                            Text(text = day, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = ButtonDarkBlue)
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    val weeks = listOf(
+                        listOf("", "", "1", "2", "3", "4", "5"),
+                        listOf("6", "7", "8", "9", "10", "11", "12"),
+                        listOf("13", "14", "15", "16", "17", "18", "19"),
+                        listOf("20", "21", "22", "23", "24", "25", "26"),
+                        listOf("27", "28", "29", "30", "", "", "")
+                    )
+
+                    weeks.forEach { week ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceAround
+                        ) {
+                            week.forEach { d ->
+                                Box(
+                                    modifier = Modifier.size(32.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (d.isNotEmpty()) {
+                                        Text(
+                                            text = d,
+                                            fontSize = 16.sp,
+                                            color = ButtonDarkBlue,
+                                            fontWeight = if (d == "15" || d == "16") FontWeight.Bold else FontWeight.Normal
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            val categories = listOf(
+                "Щеплення" to "Наступне: 15.11.2026",
+                "Обробки" to "Через 12 днів",
+                "Гігієна" to "",
+                "Візити до лікаря" to ""
+            )
+
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                categories.forEach { (title, subtitle) ->
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color.White)
+                            .clickable { onCategoryClick(title) }
+                            .padding(16.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column {
+                                Text(
+                                    text = title,
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = ButtonDarkBlue
+                                )
+                                if (subtitle.isNotEmpty()) {
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = subtitle,
+                                        fontSize = 13.sp,
+                                        color = Color(0xFF666666)
+                                    )
+                                }
+                            }
+                            Text(
+                                text = ">",
+                                fontSize = 20.sp,
+                                color = ButtonDarkBlue,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(80.dp))
+        }
+    }
+}
+
+@Composable
+fun NewRecordScreen(
+    modifier: Modifier = Modifier,
+    category: String,
+    onBackClick: () -> Unit,
+    onSaveClick: () -> Unit
+) {
+    var titleInput by remember { mutableStateOf("Нобівак DHPPi") }
+    var dateInput by remember { mutableStateOf("15.05.2026") }
+    var autoReminder by remember { mutableStateOf(false) }
+    var repeatValue by remember { mutableStateOf("12") }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 24.dp)
+                .verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Spacer(modifier = Modifier.height(48.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Start,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "< Назад",
+                    fontSize = 16.sp,
+                    color = ButtonDarkBlue,
+                    modifier = Modifier.clickable { onBackClick() }
+                )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = "Новий запис: $category",
+                fontSize = 28.sp,
+                fontStyle = FontStyle.Italic,
+                fontWeight = FontWeight.Normal,
+                color = ButtonDarkBlue,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(Color.White)
+                    .padding(20.dp)
+            ) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(text = "Назва препарату/процедури", fontSize = 16.sp, color = ButtonDarkBlue)
+                        TextField(
+                            value = titleInput,
+                            onValueChange = { titleInput = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = TextFieldDefaults.colors(
+                                focusedContainerColor = Color(0xFFF9F1E6),
+                                unfocusedContainerColor = Color(0xFFF9F1E6),
+                                focusedIndicatorColor = Color.Transparent,
+                                unfocusedIndicatorColor = Color.Transparent
+                            )
+                        )
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(text = "Дата проведення", fontSize = 16.sp, color = ButtonDarkBlue)
+                        TextField(
+                            value = dateInput,
+                            onValueChange = { dateInput = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            trailingIcon = {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_calendar),
+                                    contentDescription = null,
+                                    tint = ButtonDarkBlue,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            },
+                            colors = TextFieldDefaults.colors(
+                                focusedContainerColor = Color(0xFFF9F1E6),
+                                unfocusedContainerColor = Color(0xFFF9F1E6),
+                                focusedIndicatorColor = Color.Transparent,
+                                unfocusedIndicatorColor = Color.Transparent
+                            )
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(text = "Автоматичне нагадування", fontSize = 16.sp, color = ButtonDarkBlue)
+                        Switch(
+                            checked = autoReminder,
+                            onCheckedChange = { autoReminder = it }
+                        )
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(text = "Повторити через:", fontSize = 16.sp, color = ButtonDarkBlue)
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            TextField(
+                                value = repeatValue,
+                                onValueChange = { repeatValue = it },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(12.dp),
+                                colors = TextFieldDefaults.colors(
+                                    focusedContainerColor = Color(0xFFF9F1E6),
+                                    unfocusedContainerColor = Color(0xFFF9F1E6),
+                                    focusedIndicatorColor = Color.Transparent,
+                                    unfocusedIndicatorColor = Color.Transparent
+                                )
+                            )
+
+                            Box(
+                                modifier = Modifier
+                                    .weight(1.3f)
+                                    .height(56.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(Color(0xFFF9F1E6))
+                                    .padding(horizontal = 16.dp),
+                                contentAlignment = Alignment.CenterStart
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(text = "Місяців", fontSize = 16.sp, color = ButtonDarkBlue)
+                                    Text(text = "v", fontSize = 14.sp, color = ButtonDarkBlue)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Button(
+                onClick = onSaveClick,
+                colors = ButtonDefaults.buttonColors(containerColor = ButtonDarkBlue),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+            ) {
+                Text(
+                    text = "Зберегти запис",
+                    fontSize = 16.sp,
+                    color = Color.White,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+
+            Spacer(modifier = Modifier.height(80.dp))
+        }
+    }
+}
+
+@Composable
+fun ProfileSettingsScreen(
+    modifier: Modifier = Modifier,
+    pet: PetData,
+    pets: List<PetData>,
+    selectedIndex: Int,
+    onSelectPetIndex: (Int) -> Unit,
+    onUpdatePetData: (PetData) -> Unit,
+    onAddPetClick: () -> Unit,
+    isDarkTheme: Boolean,
+    onToggleTheme: (Boolean) -> Unit
+) {
+    var weightInput by remember(pet.weight) { mutableStateOf(pet.weight) }
+    var isSterilized by remember(pet.isSterilized) { mutableStateOf(pet.isSterilized) }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 24.dp)
+                .verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Spacer(modifier = Modifier.height(48.dp))
+
+            Box(
+                modifier = Modifier
+                    .size(120.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFFDFCAA9)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_camera),
+                    contentDescription = null,
+                    tint = ButtonDarkBlue,
+                    modifier = Modifier.size(48.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            val ageText = formatAgeText(pet.dateOfBirth)
+            Text(
+                text = "${pet.petName.ifBlank { "Бобік" }} · ${pet.breed.ifBlank { "Бігль" }}, $ageText",
+                fontSize = 22.sp,
+                fontStyle = FontStyle.Italic,
+                fontWeight = FontWeight.Normal,
+                color = ButtonDarkBlue
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Button(
+                onClick = onAddPetClick,
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDFCAA9)),
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier.height(40.dp)
+            ) {
+                Text(
+                    text = "+ Додати улюбленця",
+                    fontSize = 14.sp,
+                    color = ButtonDarkBlue,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(Color.White)
+                    .padding(20.dp)
+            ) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "Параметри улюбленця",
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = ButtonDarkBlue
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(text = "Вага:", fontSize = 14.sp, color = ButtonDarkBlue)
+                            Spacer(modifier = Modifier.height(4.dp))
+                            TextField(
+                                value = weightInput,
+                                onValueChange = { weightInput = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp),
+                                colors = TextFieldDefaults.colors(
+                                    focusedContainerColor = Color(0xFFF9F1E6),
+                                    unfocusedContainerColor = Color(0xFFF9F1E6),
+                                    focusedIndicatorColor = Color.Transparent,
+                                    unfocusedIndicatorColor = Color.Transparent
+                                )
+                            )
+                        }
+
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(text = "Стерилізація:", fontSize = 14.sp, color = ButtonDarkBlue)
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(56.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(Color(0xFFF9F1E6))
+                                    .clickable { isSterilized = !isSterilized }
+                                    .padding(horizontal = 16.dp),
+                                contentAlignment = Alignment.CenterStart
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(text = if (isSterilized) "Так" else "Ні", fontSize = 16.sp, color = ButtonDarkBlue)
+                                    Text(text = "v", fontSize = 14.sp, color = ButtonDarkBlue)
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    Button(
+                        onClick = {
+                            onUpdatePetData(pet.copy(weight = weightInput, isSterilized = isSterilized))
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = ButtonDarkBlue),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp)
+                    ) {
+                        Text(
+                            text = "Оновити та перерахувати норму",
+                            fontSize = 15.sp,
+                            color = Color.White,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(Color.White)
+                    .padding(20.dp)
+            ) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "Налаштування",
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = ButtonDarkBlue
+                    )
+
+                    Text(
+                        text = "Час нагадувань 08:00, 14:00, 20:00",
+                        fontSize = 15.sp,
+                        color = Color(0xFF666666)
+                    )
+
+                    HorizontalDivider(color = Color(0xFFE5E5E5), thickness = 1.dp)
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Тема оформлення",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = ButtonDarkBlue
+                        )
+
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(Color(0xFFEFE8DE))
+                                .padding(4.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(if (!isDarkTheme) Color(0xFFDFCAA9) else Color.Transparent)
+                                    .clickable { onToggleTheme(false) }
+                                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "Світла",
+                                    fontSize = 14.sp,
+                                    color = ButtonDarkBlue,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(if (isDarkTheme) Color(0xFF1F426D) else Color.Transparent)
+                                    .clickable { onToggleTheme(true) }
+                                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "Темна",
+                                    fontSize = 14.sp,
+                                    color = if (isDarkTheme) Color.White else ButtonDarkBlue,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(80.dp))
+        }
+    }
+}
+
+@Composable
+fun NutritionWeightScreen(
+    modifier: Modifier = Modifier,
+    pet: PetData,
+    onUpdatePetData: (PetData) -> Unit
+) {
+    val targetCalories = calculateTargetCalories(pet)
+    val targetWater = calculateTargetWater(pet)
+
+    var showWeightDialog by remember { mutableStateOf(false) }
+    var newWeightInput by remember { mutableStateOf("") }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(BackgroundBlue),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 24.dp)
+                .verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Spacer(modifier = Modifier.height(48.dp))
+
+            Text(
+                text = "Харчування та вага",
+                fontSize = 28.sp,
+                fontStyle = FontStyle.Italic,
+                fontWeight = FontWeight.Normal,
+                color = ButtonDarkBlue,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            NutritionCalculatorCard(
+                targetCalories = targetCalories,
+                targetWater = targetWater,
+                mealsCount = 3,
+                onAddPortionClick = {
+                    onUpdatePetData(pet.copy(currentCalories = pet.currentCalories + 150))
+                },
+                onAddWaterClick = {
+                    onUpdatePetData(pet.copy(currentWater = pet.currentWater + 100))
+                }
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            WeightChartCard(
+                weightHistory = pet.weightHistory,
+                onAddWeightClick = {
+                    showWeightDialog = true
+                }
+            )
+
+            Spacer(modifier = Modifier.height(80.dp))
+        }
+    }
+
+    if (showWeightDialog) {
+        AlertDialog(
+            onDismissRequest = { showWeightDialog = false },
+            title = { Text("Внести нову вагу (кг)") },
+            text = {
+                TextField(
+                    value = newWeightInput,
+                    onValueChange = { newWeightInput = it },
+                    placeholder = { Text("Наприклад: 12.4") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val parsed = newWeightInput.trim().replace(',', '.').toFloatOrNull()
+                        if (parsed != null) {
+                            val updatedHistory = pet.weightHistory.toMutableList().apply { add(parsed) }
+                            onUpdatePetData(pet.copy(weight = parsed.toString(), weightHistory = updatedHistory))
+                        }
+                        newWeightInput = ""
+                        showWeightDialog = false
+                    }
+                ) {
+                    Text("Зберегти", color = ButtonDarkBlue)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showWeightDialog = false }) {
+                    Text("Скасувати")
+                }
+            }
+        )
+    }
+}
+
+@Composable
+fun NutritionCalculatorCard(
+    modifier: Modifier = Modifier,
+    targetCalories: Int,
+    targetWater: Int,
+    mealsCount: Int = 3,
+    onAddPortionClick: () -> Unit,
+    onAddWaterClick: () -> Unit
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(Color.White)
+            .padding(20.dp)
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                text = "Калькулятор добової норми",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = ButtonDarkBlue
+            )
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = "$targetCalories",
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = ButtonDarkBlue
+                    )
+                    Text(
+                        text = "ккал/день",
+                        fontSize = 13.sp,
+                        color = Color(0xFF666666)
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .height(36.dp)
+                        .width(1.dp)
+                        .background(Color(0xFFE0E0E0))
+                )
+
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = "$targetWater",
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = ButtonDarkBlue
+                    )
+                    Text(
+                        text = "мл води",
+                        fontSize = 13.sp,
+                        color = Color(0xFF666666)
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .height(36.dp)
+                        .width(1.dp)
+                        .background(Color(0xFFE0E0E0))
+                )
+
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = "$mealsCount",
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = ButtonDarkBlue
+                    )
+                    Text(
+                        text = "прийоми їжі",
+                        fontSize = 13.sp,
+                        color = Color(0xFF666666)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Button(
+                onClick = onAddPortionClick,
+                colors = ButtonDefaults.buttonColors(containerColor = ButtonDarkBlue),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+            ) {
+                Text(
+                    text = "+ Додати порцію",
+                    fontSize = 16.sp,
+                    color = Color.White,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Button(
+                onClick = onAddWaterClick,
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDFCAA9)),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+            ) {
+                Text(
+                    text = "+ 100 мл води",
+                    fontSize = 16.sp,
+                    color = ButtonDarkBlue,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun WeightChartCard(
+    modifier: Modifier = Modifier,
+    weightHistory: List<Float> = listOf(12.1f, 12.3f, 12.2f),
+    onAddWeightClick: () -> Unit
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(Color.White)
+            .padding(20.dp)
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                text = "Графік зміни ваги",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = ButtonDarkBlue
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(100.dp)
+                    .padding(horizontal = 16.dp)
+            ) {
+                val weights = if (weightHistory.isEmpty()) listOf(12.1f, 12.3f, 12.2f) else weightHistory
+                val minW = (weights.minOrNull() ?: 10f) - 0.5f
+                val maxW = (weights.maxOrNull() ?: 15f) + 0.5f
+                val range = (maxW - minW).coerceAtLeast(1f)
+
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val width = size.width
+                    val height = size.height
+
+                    val stepX = if (weights.size > 1) width / (weights.size - 1) else width
+
+                    val points = weights.mapIndexed { index, w ->
+                        val x = if (weights.size == 1) width / 2f else index * stepX
+                        val normalized = (w - minW) / range
+                        val y = height - (normalized * (height - 30.dp.toPx()) + 15.dp.toPx())
+                        Offset(x, y)
+                    }
+
+                    if (points.size > 1) {
+                        val path = Path().apply {
+                            moveTo(points[0].x, points[0].y)
+                            for (i in 1 until points.size) {
+                                lineTo(points[i].x, points[i].y)
+                            }
+                        }
+                        drawPath(
+                            path = path,
+                            color = ButtonDarkBlue,
+                            style = Stroke(
+                                width = 2.dp.toPx(),
+                                cap = StrokeCap.Round,
+                                join = StrokeJoin.Round
+                            )
+                        )
+                    }
+
+                    points.forEach { pt ->
+                        drawCircle(
+                            color = Color(0xFFDCC8A8),
+                            radius = 6.dp.toPx(),
+                            center = pt
+                        )
+                        drawCircle(
+                            color = Color.White,
+                            radius = 3.dp.toPx(),
+                            center = pt
+                        )
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(30.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val weights = if (weightHistory.isEmpty()) listOf(12.1f, 12.3f, 12.2f) else weightHistory
+                weights.forEach { w ->
+                    Text(
+                        text = "%.1f кг".format(Locale.getDefault(), w),
+                        fontSize = 13.sp,
+                        color = Color(0xFF555555),
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            HorizontalDivider(
+                color = Color(0xFFE5E5E5),
+                thickness = 1.dp
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Button(
+                onClick = onAddWeightClick,
+                colors = ButtonDefaults.buttonColors(containerColor = ButtonDarkBlue),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+            ) {
+                Text(
+                    text = "+ Внести нову вагу",
+                    fontSize = 16.sp,
+                    color = Color.White,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
     }
 }
