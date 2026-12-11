@@ -1,0 +1,46 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="120dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <!-- Toe 1 (far left) -->
+    <group
+        android:pivotX="18"
+        android:pivotY="30"
+        android:rotation="-22">
+        <path
+            android:fillColor="#E0C49F"
+            android:pathData="M 18,16 A 8.5,14 0 1,0 18,44 A 8.5,14 0 1,0 18,16 Z" />
+    </group>
+    <!-- Toe 2 (center left) -->
+    <group
+        android:pivotX="38"
+        android:pivotY="15"
+        android:rotation="-7">
+        <path
+            android:fillColor="#E0C49F"
+            android:pathData="M 38,0 A 9,15.5 0 1,0 38,31 A 9,15.5 0 1,0 38,0 Z" />
+    </group>
+    <!-- Toe 3 (center right) -->
+    <group
+        android:pivotX="62"
+        android:pivotY="15"
+        android:rotation="7">
+        <path
+            android:fillColor="#E0C49F"
+            android:pathData="M 62,0 A 9,15.5 0 1,0 62,31 A 9,15.5 0 1,0 62,0 Z" />
+    </group>
+    <!-- Toe 4 (far right) -->
+    <group
+        android:pivotX="82"
+        android:pivotY="30"
+        android:rotation="22">
+        <path
+            android:fillColor="#E0C49F"
+            android:pathData="M 82,16 A 8.5,14 0 1,0 82,44 A 8.5,14 0 1,0 82,16 Z" />
+    </group>
+    <!-- Main pad -->
+    <path
+        android:fillColor="#E0C49F"
+        android:pathData="M 24,48 C 24,38 34,34 42,39 C 46,41 54,41 58,39 C 66,34 76,38 76,48 C 76,64 64,74 50,74 C 36,74 24,64 24,48 Z" />
+</vector>
