@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "263402638948",
+    "project_id": "petapp-ab45d",
+    "storage_bucket": "petapp-ab45d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:263402638948:android:c243ebd07b95215645d971",
+        "android_client_info": {
+          "package_name": "com.example.pet"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAe6JhwXeLqPAe74mhiLDqk8eAlGQNLLk4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

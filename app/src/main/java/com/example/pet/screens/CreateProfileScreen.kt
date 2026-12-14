@@ -38,10 +38,14 @@ import com.example.pet.ui.theme.BackgroundBlue
 import com.example.pet.ui.theme.ButtonDarkBlue
 import com.example.pet.ui.theme.PawBeige
 import com.example.pet.ui.theme.PetTheme
+import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.pet.ui.viewmodel.AuthViewModel
 
 @Composable
 fun CreateProfileScreen(
     modifier: Modifier = Modifier,
+    authViewModel: AuthViewModel = viewModel(),
     onBackClick: () -> Unit = {},
     onCreateProfileSuccess: (String, String) -> Unit = { _, _ -> }
 ) {
@@ -55,6 +59,7 @@ fun CreateProfileScreen(
     var isPasswordVisible by rememberSaveable { mutableStateOf(false) }
     var isConfirmPasswordVisible by rememberSaveable { mutableStateOf(false) }
     var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    val firebaseMessage by authViewModel.authMessage.collectAsState()
 
     Box(
         modifier = modifier
@@ -144,7 +149,7 @@ fun CreateProfileScreen(
                 )
             }
 
-            errorMessage?.let { error ->
+            errorMessage ?: firebaseMessage?.takeIf { it != "Аккаунт створено" }?.let { error ->
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
                     text = error,
@@ -170,7 +175,9 @@ fun CreateProfileScreen(
                         }
                         else -> {
                             errorMessage = null
-                            onCreateProfileSuccess(email.trim(), password)
+                            authViewModel.register(email.trim(), password) {
+                                onCreateProfileSuccess(email.trim(), password)
+                            }
                         }
                     }
                 },
