@@ -11,16 +11,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.pet.ui.theme.ButtonDarkBlue
-import com.example.pet.ui.theme.PawBeige
 
 @Composable
 fun DashboardCard(
@@ -30,10 +28,15 @@ fun DashboardCard(
     progressFraction: Float,
     onClick: () -> Unit = {}
 ) {
+    val cardColor = MaterialTheme.colorScheme.surface
+    val textColor = MaterialTheme.colorScheme.onSurface
+    val progressTrack = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
+    val progressFill = MaterialTheme.colorScheme.secondary
+
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
-            .background(Color.White)
+            .background(cardColor)
             .clickable { onClick() }
             .padding(16.dp)
     ) {
@@ -43,14 +46,14 @@ fun DashboardCard(
             Text(
                 text = title,
                 fontSize = 16.sp,
-                color = ButtonDarkBlue,
+                color = textColor,
                 fontWeight = FontWeight.Normal
             )
 
             Text(
                 text = valueText,
                 fontSize = 16.sp,
-                color = ButtonDarkBlue,
+                color = textColor,
                 fontWeight = FontWeight.Normal
             )
 
@@ -62,14 +65,14 @@ fun DashboardCard(
                     .fillMaxWidth()
                     .height(14.dp)
                     .clip(RoundedCornerShape(100))
-                    .background(Color(0xFFEBF3FA))
+                    .background(progressTrack)
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(progressFraction.coerceIn(0f, 1f))
                         .fillMaxHeight()
                         .clip(RoundedCornerShape(100))
-                        .background(PawBeige)
+                        .background(progressFill)
                 )
             }
         }

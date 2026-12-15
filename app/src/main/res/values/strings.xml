@@ -14,6 +14,7 @@
     <string name="confirm_password">Підтвердити пароль</string>
     <string name="create_profile">Створити профіль</string>
     <string name="login_button">Увійти</string>
+    <string name="already_have_account">Вже є акаунт?</string>
     <string name="forgot_password">Забули пароль?</string>
     <string name="recover">Відновити</string>
     <string name="passwords_dont_match">Паролі не збігаються</string>

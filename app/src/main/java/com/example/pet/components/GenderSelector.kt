@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -22,8 +23,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.pet.Gender
 import com.example.pet.R
-import com.example.pet.ui.theme.ButtonDarkBlue
-import com.example.pet.ui.theme.PawBeige
 
 @Composable
 fun GenderSelector(
@@ -31,13 +30,18 @@ fun GenderSelector(
     onGenderSelected: (Gender) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val cardColor = MaterialTheme.colorScheme.surface
+    val textColor = MaterialTheme.colorScheme.onSurface
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val secondaryColor = MaterialTheme.colorScheme.secondary
+
     Column(
         modifier = modifier.fillMaxWidth()
     ) {
         Text(
             text = stringResource(id = R.string.gender),
             fontSize = 18.sp,
-            color = ButtonDarkBlue,
+            color = textColor,
             fontWeight = FontWeight.Normal,
             modifier = Modifier.padding(bottom = 6.dp)
         )
@@ -47,7 +51,7 @@ fun GenderSelector(
                 .fillMaxWidth()
                 .height(52.dp)
                 .clip(RoundedCornerShape(16.dp))
-                .background(Color.White)
+                .background(cardColor)
         ) {
             Box(
                 modifier = Modifier
@@ -55,7 +59,7 @@ fun GenderSelector(
                     .fillMaxHeight()
                     .clip(RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp))
                     .background(
-                        if (selectedGender == Gender.BOY) ButtonDarkBlue else Color.Transparent
+                        if (selectedGender == Gender.BOY) primaryColor else Color.Transparent
                     )
                     .clickable { onGenderSelected(Gender.BOY) },
                 contentAlignment = Alignment.Center
@@ -63,7 +67,7 @@ fun GenderSelector(
                 Text(
                     text = stringResource(id = R.string.boy),
                     fontSize = 18.sp,
-                    color = if (selectedGender == Gender.BOY) Color.White else ButtonDarkBlue,
+                    color = if (selectedGender == Gender.BOY) MaterialTheme.colorScheme.onPrimary else textColor,
                     fontWeight = FontWeight.Normal
                 )
             }
@@ -74,7 +78,7 @@ fun GenderSelector(
                     .fillMaxHeight()
                     .clip(RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp))
                     .background(
-                        if (selectedGender == Gender.GIRL) PawBeige else Color.Transparent
+                        if (selectedGender == Gender.GIRL) secondaryColor else Color.Transparent
                     )
                     .clickable { onGenderSelected(Gender.GIRL) },
                 contentAlignment = Alignment.Center
@@ -82,7 +86,7 @@ fun GenderSelector(
                 Text(
                     text = stringResource(id = R.string.girl),
                     fontSize = 18.sp,
-                    color = ButtonDarkBlue,
+                    color = if (selectedGender == Gender.GIRL) MaterialTheme.colorScheme.onSecondary else textColor,
                     fontWeight = FontWeight.Normal
                 )
             }

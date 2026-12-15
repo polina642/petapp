@@ -55,20 +55,18 @@ import com.example.pet.calculateTargetWater
 import com.example.pet.components.DashboardCard
 import com.example.pet.components.TaskCard
 import com.example.pet.formatAgeText
-import com.example.pet.ui.theme.BackgroundBlue
-import com.example.pet.ui.theme.ButtonDarkBlue
 import com.example.pet.ui.theme.PetTheme
 
 @Composable
 fun PetDashboardScreen(
     modifier: Modifier = Modifier,
-    pets: List<PetData> = listOf(PetData(petName = "Бобік", dateOfBirth = "10.10.2023", weight = "10")),
+    pets: List<PetData> = emptyList(),
     selectedIndex: Int = 0,
     onSelectPetIndex: (Int) -> Unit = {},
     onUpdatePetData: (PetData) -> Unit = {},
     onAddPetClick: () -> Unit = {}
 ) {
-    val pet = pets.getOrNull(selectedIndex) ?: PetData(petName = "Бобік", dateOfBirth = "10.10.2023", weight = "10")
+    val pet = pets.getOrNull(selectedIndex) ?: PetData(petName = "Улюбленець", dateOfBirth = "01.01.2023", weight = "0")
     val context = LocalContext.current
 
     val bitmap = remember(pet.photoUri) {
@@ -88,7 +86,6 @@ fun PetDashboardScreen(
 
     var activeLogMetric by remember { mutableStateOf<MetricType?>(null) }
 
-    // Dynamic queue of daily tasks (without vitamin task)
     val allDailyTasks = remember {
         mutableStateListOf(
             TaskItem(1, "08:00", "Ранкове годування"),
@@ -103,10 +100,14 @@ fun PetDashboardScreen(
     val uncompletedTasks = allDailyTasks.filter { !it.isCompleted }
     val visibleTasks = uncompletedTasks.take(3)
 
+    val bgColor = MaterialTheme.colorScheme.background
+    val textColor = MaterialTheme.colorScheme.onBackground
+    val cardColor = MaterialTheme.colorScheme.surface
+
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(BackgroundBlue),
+            .background(bgColor),
         contentAlignment = Alignment.TopCenter
     ) {
         // Top right Add Pet Button (+)
@@ -120,14 +121,14 @@ fun PetDashboardScreen(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFFF7E5C8))
+                    .background(MaterialTheme.colorScheme.secondary)
                     .clickable { onAddPetClick() },
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_plus),
                     contentDescription = null,
-                    tint = ButtonDarkBlue,
+                    tint = MaterialTheme.colorScheme.onSecondary,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -142,12 +143,12 @@ fun PetDashboardScreen(
         ) {
             Spacer(modifier = Modifier.height(56.dp))
 
-            // Pet Photo Avatar (clean circle with camera icon, no default dog picture)
+            // Pet Photo Avatar
             Box(
                 modifier = Modifier
                     .size(140.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFFF7E5C8)),
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
                 if (bitmap != null) {
@@ -161,7 +162,7 @@ fun PetDashboardScreen(
                     Icon(
                         painter = painterResource(id = R.drawable.ic_camera),
                         contentDescription = null,
-                        tint = Color(0xFFCBA26B),
+                        tint = textColor.copy(alpha = 0.6f),
                         modifier = Modifier.size(52.dp)
                     )
                 }
@@ -169,7 +170,11 @@ fun PetDashboardScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Pet Name & Age Selector Row
+            // Pet Name & Breed Row
+            val displayName = pet.petName.ifBlank { "Улюбленець" }
+            val displayBreed = if (pet.breed.isNotBlank()) " · ${pet.breed}" else ""
+            val displayAge = formatAgeText(pet.dateOfBirth)
+
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
@@ -178,7 +183,7 @@ fun PetDashboardScreen(
                     Text(
                         text = "< ",
                         fontSize = 24.sp,
-                        color = ButtonDarkBlue,
+                        color = textColor,
                         fontWeight = FontWeight.Normal,
                         modifier = Modifier.clickable {
                             val prevIndex = (selectedIndex - 1 + pets.size) % pets.size
@@ -188,9 +193,9 @@ fun PetDashboardScreen(
                 }
 
                 Text(
-                    text = "${pet.petName.ifBlank { "Бобік" }}, ${formatAgeText(pet.dateOfBirth)}",
-                    fontSize = 28.sp,
-                    color = ButtonDarkBlue,
+                    text = "$displayName$displayBreed, $displayAge",
+                    fontSize = 26.sp,
+                    color = textColor,
                     fontWeight = FontWeight.Normal
                 )
 
@@ -198,7 +203,7 @@ fun PetDashboardScreen(
                     Text(
                         text = " >",
                         fontSize = 24.sp,
-                        color = ButtonDarkBlue,
+                        color = textColor,
                         fontWeight = FontWeight.Normal,
                         modifier = Modifier.clickable {
                             val nextIndex = (selectedIndex + 1) % pets.size
@@ -210,7 +215,7 @@ fun PetDashboardScreen(
 
             Spacer(modifier = Modifier.height(28.dp))
 
-            // 2x2 Grid Cards (Starting at 0, clickable to log progress)
+            // 2x2 Grid Cards
             Column(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
@@ -218,7 +223,6 @@ fun PetDashboardScreen(
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    // Calories Card
                     DashboardCard(
                         title = stringResource(id = R.string.calories_label),
                         valueText = "${pet.currentCalories}/$targetCalories ${stringResource(id = R.string.kcal)}",
@@ -227,7 +231,6 @@ fun PetDashboardScreen(
                         modifier = Modifier.weight(1f)
                     )
 
-                    // Water Card
                     DashboardCard(
                         title = stringResource(id = R.string.water_label),
                         valueText = "${pet.currentWater}/$targetWater ${stringResource(id = R.string.ml)}",
@@ -241,7 +244,6 @@ fun PetDashboardScreen(
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    // Walks Card
                     DashboardCard(
                         title = stringResource(id = R.string.walks_label),
                         valueText = "${pet.currentWalks}/$targetWalks",
@@ -250,7 +252,6 @@ fun PetDashboardScreen(
                         modifier = Modifier.weight(1f)
                     )
 
-                    // Sleep Card
                     DashboardCard(
                         title = stringResource(id = R.string.sleep_label),
                         valueText = "${pet.currentSleep}/$targetSleep ${stringResource(id = R.string.hours_short)}",
@@ -267,7 +268,7 @@ fun PetDashboardScreen(
             Text(
                 text = stringResource(id = R.string.todays_tasks),
                 fontSize = 24.sp,
-                color = ButtonDarkBlue,
+                color = textColor,
                 fontWeight = FontWeight.Normal,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -280,14 +281,14 @@ fun PetDashboardScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
-                        .background(Color.White)
+                        .background(cardColor)
                         .padding(20.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = stringResource(id = R.string.all_tasks_completed),
                         fontSize = 18.sp,
-                        color = ButtonDarkBlue,
+                        color = textColor,
                         fontWeight = FontWeight.Normal
                     )
                 }
@@ -325,7 +326,8 @@ fun PetDashboardScreen(
                         MetricType.WATER -> "Вода"
                         MetricType.WALKS -> "Прогулянки"
                         MetricType.SLEEP -> "Сон"
-                    }
+                    },
+                    color = textColor
                 )
             },
             text = {
@@ -392,7 +394,7 @@ fun PetDashboardScreen(
             },
             confirmButton = {
                 TextButton(onClick = { activeLogMetric = null }) {
-                    Text("Готово", color = ButtonDarkBlue)
+                    Text("Готово", color = textColor)
                 }
             }
         )

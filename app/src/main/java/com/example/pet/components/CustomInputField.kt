@@ -7,6 +7,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -20,7 +21,6 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.pet.R
-import com.example.pet.ui.theme.ButtonDarkBlue
 
 @Composable
 fun CustomInputField(
@@ -36,6 +36,10 @@ fun CustomInputField(
     onClick: (() -> Unit)? = null,
     keyboardType: KeyboardType = KeyboardType.Text
 ) {
+    val containerColor = MaterialTheme.colorScheme.surface
+    val textColor = MaterialTheme.colorScheme.onSurface
+    val placeholderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+
     Box(modifier = modifier.fillMaxWidth()) {
         TextField(
             value = value,
@@ -45,7 +49,7 @@ fun CustomInputField(
                 Text(
                     text = placeholder,
                     fontSize = 18.sp,
-                    color = ButtonDarkBlue
+                    color = placeholderColor
                 )
             },
             singleLine = true,
@@ -66,7 +70,7 @@ fun CustomInputField(
                                     id = if (isPasswordVisible) R.drawable.ic_eye else R.drawable.ic_eye_slash
                                 ),
                                 contentDescription = null,
-                                tint = ButtonDarkBlue
+                                tint = textColor
                             )
                         }
                     }
@@ -76,7 +80,7 @@ fun CustomInputField(
                         Icon(
                             painter = painterResource(id = trailingIconRes),
                             contentDescription = null,
-                            tint = ButtonDarkBlue,
+                            tint = textColor,
                             modifier = if (onClick != null) Modifier.clickable { onClick() } else Modifier
                         )
                     }
@@ -85,18 +89,18 @@ fun CustomInputField(
             },
             shape = RoundedCornerShape(16.dp),
             colors = TextFieldDefaults.colors(
-                focusedContainerColor = Color.White,
-                unfocusedContainerColor = Color.White,
-                disabledContainerColor = Color.White,
+                focusedContainerColor = containerColor,
+                unfocusedContainerColor = containerColor,
+                disabledContainerColor = containerColor,
                 focusedIndicatorColor = Color.Transparent,
                 unfocusedIndicatorColor = Color.Transparent,
                 disabledIndicatorColor = Color.Transparent,
-                focusedTextColor = ButtonDarkBlue,
-                unfocusedTextColor = ButtonDarkBlue
+                focusedTextColor = textColor,
+                unfocusedTextColor = textColor
             ),
             textStyle = androidx.compose.ui.text.TextStyle(
                 fontSize = 18.sp,
-                color = ButtonDarkBlue
+                color = textColor
             ),
             modifier = Modifier.fillMaxWidth()
         )
