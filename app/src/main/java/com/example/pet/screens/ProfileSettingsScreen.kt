@@ -41,7 +41,6 @@ import androidx.compose.ui.unit.sp
 import com.example.pet.PetData
 import com.example.pet.R
 import com.example.pet.formatAgeText
-import com.example.pet.ui.theme.ButtonDarkBlue
 
 @Composable
 fun ProfileSettingsScreen(
@@ -53,15 +52,21 @@ fun ProfileSettingsScreen(
     onUpdatePetData: (PetData) -> Unit,
     onAddPetClick: () -> Unit,
     isDarkTheme: Boolean,
-    onToggleTheme: (Boolean) -> Unit
+    onToggleTheme: (Boolean) -> Unit,
+    onLogoutClick: () -> Unit = {}
 ) {
     var weightInput by remember(pet.weight) { mutableStateOf(pet.weight) }
     var isSterilized by remember(pet.isSterilized) { mutableStateOf(pet.isSterilized) }
 
+    val bgColor = MaterialTheme.colorScheme.background
+    val textColor = MaterialTheme.colorScheme.onBackground
+    val cardColor = MaterialTheme.colorScheme.surface
+    val inputBgColor = MaterialTheme.colorScheme.surfaceVariant
+
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(bgColor),
         contentAlignment = Alignment.TopCenter
     ) {
         Column(
@@ -77,13 +82,13 @@ fun ProfileSettingsScreen(
                 modifier = Modifier
                     .size(120.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFFDFCAA9)),
+                    .background(MaterialTheme.colorScheme.secondary),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_camera),
                     contentDescription = null,
-                    tint = ButtonDarkBlue,
+                    tint = MaterialTheme.colorScheme.onSecondary,
                     modifier = Modifier.size(48.dp)
                 )
             }
@@ -91,26 +96,29 @@ fun ProfileSettingsScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             val ageText = formatAgeText(pet.dateOfBirth)
+            val breedText = if (pet.breed.isNotBlank()) " · ${pet.breed}" else ""
             Text(
-                text = "${pet.petName.ifBlank { "Бобік" }} · ${pet.breed.ifBlank { "Бігль" }}, $ageText",
+                text = "${pet.petName.ifBlank { "Улюбленець" }}$breedText, $ageText",
                 fontSize = 22.sp,
                 fontStyle = FontStyle.Italic,
                 fontWeight = FontWeight.Normal,
-                color = ButtonDarkBlue
+                color = textColor
             )
 
             Spacer(modifier = Modifier.height(12.dp))
 
             Button(
                 onClick = onAddPetClick,
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDFCAA9)),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.secondary,
+                    contentColor = MaterialTheme.colorScheme.onSecondary
+                ),
                 shape = RoundedCornerShape(20.dp),
                 modifier = Modifier.height(40.dp)
             ) {
                 Text(
                     text = "+ Додати улюбленця",
                     fontSize = 14.sp,
-                    color = ButtonDarkBlue,
                     fontWeight = FontWeight.Medium
                 )
             }
@@ -121,7 +129,7 @@ fun ProfileSettingsScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(24.dp))
-                    .background(Color.White)
+                    .background(cardColor)
                     .padding(20.dp)
             ) {
                 Column(
@@ -132,7 +140,7 @@ fun ProfileSettingsScreen(
                         text = "Параметри улюбленця",
                         fontSize = 20.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = ButtonDarkBlue
+                        color = textColor
                     )
 
                     Row(
@@ -140,7 +148,7 @@ fun ProfileSettingsScreen(
                         horizontalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(text = "Вага:", fontSize = 14.sp, color = ButtonDarkBlue)
+                            Text(text = "Вага:", fontSize = 14.sp, color = textColor)
                             Spacer(modifier = Modifier.height(4.dp))
                             TextField(
                                 value = weightInput,
@@ -148,23 +156,25 @@ fun ProfileSettingsScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(12.dp),
                                 colors = TextFieldDefaults.colors(
-                                    focusedContainerColor = Color(0xFFF9F1E6),
-                                    unfocusedContainerColor = Color(0xFFF9F1E6),
+                                    focusedContainerColor = inputBgColor,
+                                    unfocusedContainerColor = inputBgColor,
                                     focusedIndicatorColor = Color.Transparent,
-                                    unfocusedIndicatorColor = Color.Transparent
+                                    unfocusedIndicatorColor = Color.Transparent,
+                                    focusedTextColor = textColor,
+                                    unfocusedTextColor = textColor
                                 )
                             )
                         }
 
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(text = "Стерилізація:", fontSize = 14.sp, color = ButtonDarkBlue)
+                            Text(text = "Стерилізація:", fontSize = 14.sp, color = textColor)
                             Spacer(modifier = Modifier.height(4.dp))
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(56.dp)
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(Color(0xFFF9F1E6))
+                                    .background(inputBgColor)
                                     .clickable { isSterilized = !isSterilized }
                                     .padding(horizontal = 16.dp),
                                 contentAlignment = Alignment.CenterStart
@@ -174,8 +184,8 @@ fun ProfileSettingsScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(text = if (isSterilized) "Так" else "Ні", fontSize = 16.sp, color = ButtonDarkBlue)
-                                    Text(text = "v", fontSize = 14.sp, color = ButtonDarkBlue)
+                                    Text(text = if (isSterilized) "Так" else "Ні", fontSize = 16.sp, color = textColor)
+                                    Text(text = "v", fontSize = 14.sp, color = textColor)
                                 }
                             }
                         }
@@ -187,7 +197,10 @@ fun ProfileSettingsScreen(
                         onClick = {
                             onUpdatePetData(pet.copy(weight = weightInput, isSterilized = isSterilized))
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = ButtonDarkBlue),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        ),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -196,7 +209,6 @@ fun ProfileSettingsScreen(
                         Text(
                             text = "Оновити та перерахувати норму",
                             fontSize = 15.sp,
-                            color = Color.White,
                             fontWeight = FontWeight.Medium
                         )
                     }
@@ -209,7 +221,7 @@ fun ProfileSettingsScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(24.dp))
-                    .background(Color.White)
+                    .background(cardColor)
                     .padding(20.dp)
             ) {
                 Column(
@@ -220,16 +232,16 @@ fun ProfileSettingsScreen(
                         text = "Налаштування",
                         fontSize = 20.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = ButtonDarkBlue
+                        color = textColor
                     )
 
                     Text(
                         text = "Час нагадувань 08:00, 14:00, 20:00",
                         fontSize = 15.sp,
-                        color = Color(0xFF666666)
+                        color = textColor.copy(alpha = 0.7f)
                     )
 
-                    HorizontalDivider(color = Color(0xFFE5E5E5), thickness = 1.dp)
+                    HorizontalDivider(color = textColor.copy(alpha = 0.15f), thickness = 1.dp)
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -240,19 +252,19 @@ fun ProfileSettingsScreen(
                             text = "Тема оформлення",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Medium,
-                            color = ButtonDarkBlue
+                            color = textColor
                         )
 
                         Row(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(16.dp))
-                                .background(Color(0xFFEFE8DE))
+                                .background(inputBgColor)
                                 .padding(4.dp)
                         ) {
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(if (!isDarkTheme) Color(0xFFDFCAA9) else Color.Transparent)
+                                    .background(if (!isDarkTheme) MaterialTheme.colorScheme.secondary else Color.Transparent)
                                     .clickable { onToggleTheme(false) }
                                     .padding(horizontal = 16.dp, vertical = 8.dp),
                                 contentAlignment = Alignment.Center
@@ -260,7 +272,7 @@ fun ProfileSettingsScreen(
                                 Text(
                                     text = "Світла",
                                     fontSize = 14.sp,
-                                    color = ButtonDarkBlue,
+                                    color = if (!isDarkTheme) MaterialTheme.colorScheme.onSecondary else textColor,
                                     fontWeight = FontWeight.Medium
                                 )
                             }
@@ -268,7 +280,7 @@ fun ProfileSettingsScreen(
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(if (isDarkTheme) Color(0xFF1F426D) else Color.Transparent)
+                                    .background(if (isDarkTheme) MaterialTheme.colorScheme.primary else Color.Transparent)
                                     .clickable { onToggleTheme(true) }
                                     .padding(horizontal = 16.dp, vertical = 8.dp),
                                 contentAlignment = Alignment.Center
@@ -276,11 +288,32 @@ fun ProfileSettingsScreen(
                                 Text(
                                     text = "Темна",
                                     fontSize = 14.sp,
-                                    color = if (isDarkTheme) Color.White else ButtonDarkBlue,
+                                    color = if (isDarkTheme) MaterialTheme.colorScheme.onPrimary else textColor,
                                     fontWeight = FontWeight.Medium
                                 )
                             }
                         }
+                    }
+
+                    HorizontalDivider(color = textColor.copy(alpha = 0.15f), thickness = 1.dp)
+
+                    Button(
+                        onClick = onLogoutClick,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFFFDE8E8),
+                            contentColor = Color(0xFFD32F2F)
+                        ),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                    ) {
+                        Text(
+                            text = "Вийти з акаунту",
+                            fontSize = 16.sp,
+                            color = Color(0xFFD32F2F),
+                            fontWeight = FontWeight.Medium
+                        )
                     }
                 }
             }

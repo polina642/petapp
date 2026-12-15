@@ -2,6 +2,7 @@ package com.example.pet.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -25,29 +27,34 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.pet.R
 import com.example.pet.components.CustomInputField
 import com.example.pet.ui.theme.BackgroundBlue
 import com.example.pet.ui.theme.ButtonDarkBlue
 import com.example.pet.ui.theme.PawBeige
 import com.example.pet.ui.theme.PetTheme
-import androidx.compose.runtime.collectAsState
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.pet.ui.viewmodel.AuthViewModel
 
 @Composable
 fun CreateProfileScreen(
     modifier: Modifier = Modifier,
-    authViewModel: AuthViewModel = viewModel(),
+    authViewModel: AuthViewModel? = if (LocalInspectionMode.current) null else viewModel(),
     onBackClick: () -> Unit = {},
-    onCreateProfileSuccess: (String, String) -> Unit = { _, _ -> }
+    onCreateProfileSuccess: (String, String) -> Unit = { _, _ -> },
+    onNavigateToLogin: () -> Unit = {}
 ) {
     BackHandler {
         onBackClick()
@@ -59,7 +66,7 @@ fun CreateProfileScreen(
     var isPasswordVisible by rememberSaveable { mutableStateOf(false) }
     var isConfirmPasswordVisible by rememberSaveable { mutableStateOf(false) }
     var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
-    val firebaseMessage by authViewModel.authMessage.collectAsState()
+    val firebaseMessage = authViewModel?.authMessage?.collectAsState()?.value
 
     Box(
         modifier = modifier
@@ -175,7 +182,11 @@ fun CreateProfileScreen(
                         }
                         else -> {
                             errorMessage = null
-                            authViewModel.register(email.trim(), password) {
+                            if (authViewModel != null) {
+                                authViewModel.register(email.trim(), password) {
+                                    onCreateProfileSuccess(email.trim(), password)
+                                }
+                            } else {
                                 onCreateProfileSuccess(email.trim(), password)
                             }
                         }
@@ -196,6 +207,31 @@ fun CreateProfileScreen(
                     fontWeight = FontWeight.Normal
                 )
             }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            val loginAnnotatedText = buildAnnotatedString {
+                append(stringResource(id = R.string.already_have_account))
+                append(" ")
+                withStyle(
+                    style = SpanStyle(
+                        fontStyle = FontStyle.Italic,
+                        textDecoration = TextDecoration.Underline,
+                        fontWeight = FontWeight.Normal
+                    )
+                ) {
+                    append(stringResource(id = R.string.login_button))
+                }
+            }
+
+            Text(
+                text = loginAnnotatedText,
+                fontSize = 16.sp,
+                color = ButtonDarkBlue,
+                modifier = Modifier.clickable {
+                    onNavigateToLogin()
+                }
+            )
         }
     }
 }

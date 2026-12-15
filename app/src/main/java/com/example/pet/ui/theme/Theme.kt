@@ -1,6 +1,5 @@
 package com.example.pet.ui.theme
 
-import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -13,23 +12,34 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
 private val DarkColorScheme = darkColorScheme(
-    primary = ButtonDarkBlue,
-    background = BackgroundBlue,
-    surface = BackgroundBlue,
-    onPrimary = Color.White
+    primary = DarkPrimary,
+    onPrimary = Color.White,
+    secondary = DarkSecondary,
+    onSecondary = DarkBackground,
+    background = DarkBackground,
+    onBackground = DarkText,
+    surface = DarkSurface,
+    onSurface = DarkText,
+    surfaceVariant = DarkSurfaceVariant,
+    onSurfaceVariant = DarkText
 )
 
 private val LightColorScheme = lightColorScheme(
     primary = ButtonDarkBlue,
+    onPrimary = Color.White,
+    secondary = PawBeige,
+    onSecondary = ButtonDarkBlue,
     background = BackgroundBlue,
-    surface = BackgroundBlue,
-    onPrimary = Color.White
+    onBackground = ButtonDarkBlue,
+    surface = Color.White,
+    onSurface = ButtonDarkBlue,
+    surfaceVariant = Color(0xFFF9F1E6),
+    onSurfaceVariant = ButtonDarkBlue
 )
 
 @Composable
 fun PetTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
@@ -38,7 +48,6 @@ fun PetTheme(
             val context = LocalContext.current
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
-
         darkTheme -> DarkColorScheme
         else -> LightColorScheme
     }

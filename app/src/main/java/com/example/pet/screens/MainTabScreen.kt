@@ -36,7 +36,8 @@ fun MainTabScreen(
     onUpdatePetData: (PetData) -> Unit,
     onAddPetClick: () -> Unit,
     isDarkTheme: Boolean,
-    onToggleTheme: (Boolean) -> Unit
+    onToggleTheme: (Boolean) -> Unit,
+    onLogoutClick: () -> Unit = {}
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var activeHealthCategory by rememberSaveable { mutableStateOf<String?>(null) }
@@ -186,7 +187,8 @@ fun MainTabScreen(
                         onUpdatePetData = onUpdatePetData,
                         onAddPetClick = onAddPetClick,
                         isDarkTheme = isDarkTheme,
-                        onToggleTheme = onToggleTheme
+                        onToggleTheme = onToggleTheme,
+                        onLogoutClick = onLogoutClick
                     )
                 }
             }

@@ -13,16 +13,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.pet.ui.theme.ButtonDarkBlue
 
 @Composable
 fun NutritionCalculatorCard(
@@ -33,11 +32,15 @@ fun NutritionCalculatorCard(
     onAddPortionClick: () -> Unit,
     onAddWaterClick: () -> Unit
 ) {
+    val cardColor = MaterialTheme.colorScheme.surface
+    val textColor = MaterialTheme.colorScheme.onSurface
+    val subTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+
     Box(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
-            .background(Color.White)
+            .background(cardColor)
             .padding(20.dp)
     ) {
         Column(
@@ -48,7 +51,7 @@ fun NutritionCalculatorCard(
                 text = "Калькулятор добової норми",
                 fontSize = 20.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = ButtonDarkBlue
+                color = textColor
             )
 
             Spacer(modifier = Modifier.height(20.dp))
@@ -63,12 +66,12 @@ fun NutritionCalculatorCard(
                         text = "$targetCalories",
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
-                        color = ButtonDarkBlue
+                        color = textColor
                     )
                     Text(
                         text = "ккал/день",
                         fontSize = 13.sp,
-                        color = Color(0xFF666666)
+                        color = subTextColor
                     )
                 }
 
@@ -76,7 +79,7 @@ fun NutritionCalculatorCard(
                     modifier = Modifier
                         .height(36.dp)
                         .width(1.dp)
-                        .background(Color(0xFFE0E0E0))
+                        .background(textColor.copy(alpha = 0.2f))
                 )
 
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -84,12 +87,12 @@ fun NutritionCalculatorCard(
                         text = "$targetWater",
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
-                        color = ButtonDarkBlue
+                        color = textColor
                     )
                     Text(
                         text = "мл води",
                         fontSize = 13.sp,
-                        color = Color(0xFF666666)
+                        color = subTextColor
                     )
                 }
 
@@ -97,7 +100,7 @@ fun NutritionCalculatorCard(
                     modifier = Modifier
                         .height(36.dp)
                         .width(1.dp)
-                        .background(Color(0xFFE0E0E0))
+                        .background(textColor.copy(alpha = 0.2f))
                 )
 
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -105,12 +108,12 @@ fun NutritionCalculatorCard(
                         text = "$mealsCount",
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
-                        color = ButtonDarkBlue
+                        color = textColor
                     )
                     Text(
                         text = "прийоми їжі",
                         fontSize = 13.sp,
-                        color = Color(0xFF666666)
+                        color = subTextColor
                     )
                 }
             }
@@ -119,7 +122,10 @@ fun NutritionCalculatorCard(
 
             Button(
                 onClick = onAddPortionClick,
-                colors = ButtonDefaults.buttonColors(containerColor = ButtonDarkBlue),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ),
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -128,7 +134,6 @@ fun NutritionCalculatorCard(
                 Text(
                     text = "+ Додати порцію",
                     fontSize = 16.sp,
-                    color = Color.White,
                     fontWeight = FontWeight.Medium
                 )
             }
@@ -137,7 +142,10 @@ fun NutritionCalculatorCard(
 
             Button(
                 onClick = onAddWaterClick,
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDFCAA9)),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.secondary,
+                    contentColor = MaterialTheme.colorScheme.onSecondary
+                ),
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -146,7 +154,6 @@ fun NutritionCalculatorCard(
                 Text(
                     text = "+ 100 мл води",
                     fontSize = 16.sp,
-                    color = ButtonDarkBlue,
                     fontWeight = FontWeight.Medium
                 )
             }
